@@ -1,0 +1,225 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8"/>
+  <meta name="viewport" content="width=device-width,initial-scale=1"/>
+  <title>{{ lesson.title }} – MyDrive Academy</title>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700&display=swap" rel="stylesheet">
+  <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css" rel="stylesheet"/>
+  <style>
+    :root{--brand:#00b898;--ink:#0d1b1e;--muted:#6b7a7f;--bg:#f4f7f8;--surface:#fff;--radius:14px;--shadow:0 6px 22px rgba(0,0,0,.06);--btn:#e1e8ea;--btn-text:#0d1b1e;--logo-h:44px}
+    *{box-sizing:border-box} html,body{margin:0}
+    body{font-family:Inter,system-ui,Segoe UI,Roboto,Arial,sans-serif;color:var(--ink);background:var(--bg)}
+    /* Navbar */
+    .topbar{display:flex;align-items:center;justify-content:space-between;padding:14px 18px;background:var(--surface);border-bottom:1px solid #e7ecee;position:sticky;top:0;z-index:10}
+    .brand{display:inline-flex;align-items:center;text-decoration:none}
+    .logo{height:var(--logo-h)}
+    .nav{display:flex;align-items:center;gap:18px}
+    .nav a, .nav button{background:var(--btn);color:var(--btn-text);border:1px solid #d7dde0;border-radius:999px;padding:8px 14px;font-weight:600;text-decoration:none;cursor:pointer}
+    .nav a:hover, .nav button:hover{background:var(--brand);border-color:var(--brand);color:#fff}
+    .dd{position:relative}
+    .dd-menu{position:absolute;right:0;top:calc(100% + 8px);background:#fff;border:1px solid #e7ecee;border-radius:12px;box-shadow:var(--shadow);display:none;min-width:190px;overflow:hidden}
+    .dd:hover .dd-menu{display:block}
+    .dd-menu a{display:block;padding:10px 12px;border-bottom:1px solid #eef2f3;background:#fff}
+    .dd-menu a:hover{background:var(--brand);color:#fff;border-color:var(--brand)}
+    .dd-menu a:last-child{border-bottom:none}
+
+    .wrap{max-width:1000px;margin:24px auto;padding:0 16px}
+    .panel{background:var(--surface);border:1px solid #e7ecee;border-radius:var(--radius);box-shadow:var(--shadow);padding:18px}
+    h1{margin:8px 0 12px}
+    .section{margin-top:20px}
+    .hero{width:100%;border-radius:12px;margin:10px 0}
+    .video{position:relative;width:100%;aspect-ratio:16/9;border-radius:12px;overflow:hidden;background:#000;margin:10px 0}
+    .video iframe{position:absolute;inset:0;width:100%;height:100%}
+    .btn{border:1px solid #d7dde0;background:var(--btn);color:var(--btn-text);border-radius:10px;padding:10px 14px;cursor:pointer;font-weight:600}
+    .btn:hover{background:var(--brand);border-color:var(--brand);color:#fff}
+    .muted{color:var(--muted)}
+    .reader{position:sticky;bottom:16px;margin-top:12px;background:var(--surface);border:1px solid #e7ecee;border-radius:14px;box-shadow:var(--shadow);padding:12px 14px;display:flex;align-items:center;gap:14px}
+    .reader .progress{flex:1;height:6px;background:#e8eef0;border-radius:999px;overflow:hidden}
+    .reader .bar{height:100%;background:var(--brand);width:0%}
+    .iconbtn{width:40px;height:40px;border-radius:999px;border:1px solid #d7dde0;background:var(--btn);display:grid;place-items:center;cursor:pointer}
+    .iconbtn:hover{background:var(--brand);border-color:var(--brand);color:#fff}
+    .pill{font-size:12px;color:var(--muted)}
+    .quiz{border:1px solid #eef2f3;border-radius:12px;padding:14px;background:#fff}
+    .quiz h3{margin:0 0 10px}
+    .complete{margin-top:16px}
+    .ok{color:#12a979;font-weight:600}
+  </style>
+</head>
+<body>
+  <header class="topbar">
+    <a class="brand" href="{{ url_for('index') }}"><img class="logo" src="{{ url_for('static', filename='assets/MenuLogo.webp') }}" alt="MyDrive Academy"></a>
+    <nav class="nav">
+      <a href="{{ url_for('index') }}">Home</a>
+      <div class="dd">
+        <button>Resources <i class="fa-solid fa-caret-down"></i></button>
+        <div class="dd-menu">
+          <a href="{{ url_for('flashcards') }}">Flashcards</a>
+          <a href="{{ url_for('practice_test') }}">Practice test</a>
+          <a href="{{ url_for('glossary') }}">Glossary</a>
+        </div>
+      </div>
+    </nav>
+  </header>
+
+  <main class="wrap">
+    <div class="panel">
+      <div class="muted">Level {{ level.id }}</div>
+      <h1>{{ lesson.title }}</h1>
+
+      {% if lesson.id == 1 %}
+      <!-- ===== MULTI-ACTIVITY for Lesson 1 ===== -->
+
+      <!-- Activity 1: Text (banner + reading) -->
+      <section class="section">
+        <h2>Activity 1 — Reading: Welcome & Course Overview</h2>
+        <img class="hero" src="{{ url_for('static', filename='assets/banner1.jpg') }}" alt="Driving school banner">
+        <div id="textA1">
+          <p>Welcome to your first lesson! Driver education is about more than passing a test: it is about building safe habits that protect you, your passengers, and everyone around you. In this course you will learn how to spot risks early and make smart decisions.</p>
+          <p>Here is what to expect next: short readings, quick videos, and bite-size practice. Keep a growth mindset—skills improve fastest when you focus on one small thing at a time.</p>
+        </div>
+      </section>
+
+      <!-- Activity 2: Video -->
+      <section class="section">
+        <h2>Activity 2 — Video: Safety Basics</h2>
+        <div class="video">
+          <iframe src="https://www.youtube.com/embed/yJWzn4ynpBY" title="Safety Basics" frameborder="0" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share" allowfullscreen></iframe>
+        </div>
+        <button class="btn" id="a2done">Mark video watched</button> <span id="a2flag" class="ok" style="display:none;">✓ Done</span>
+      </section>
+
+      <!-- Activity 3: Text (banner + reading) -->
+      <section class="section">
+        <h2>Activity 3 — Reading: Responsibility on the Road</h2>
+        <img class="hero" src="{{ url_for('static', filename='assets/banner2.jpg') }}" alt="Traffic rules banner">
+        <div id="textA3">
+          <p>Every trip starts with your choices: wearing a seat belt, staying distraction-free, and setting a safe speed. Scan mirrors every few seconds and leave space around your car. If something feels unsafe—slow down and reassess.</p>
+          <p>Throughout this program we will revisit these ideas and layer new techniques. By the end of Level 1 you will have a simple checklist you can follow before every drive.</p>
+        </div>
+      </section>
+
+      <!-- Activity 4: Video -->
+      <section class="section">
+        <h2>Activity 4 — Video: Real-world Scenarios</h2>
+        <div class="video">
+          <iframe src="https://www.youtube.com/embed/yJWzn4ynpBY" title="Scenarios" frameborder="0" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share" allowfullscreen></iframe>
+        </div>
+        <button class="btn" id="a4done">Mark video watched</button> <span id="a4flag" class="ok" style="display:none;">✓ Done</span>
+      </section>
+
+      <!-- Activity 5: Quiz -->
+      <section class="section quiz" id="quiz">
+        <h3>Activity 5 — Quick Quiz (3 questions)</h3>
+        <div>
+          <p><strong>1)</strong> The most effective way to build driving skills is to:</p>
+          <label><input type="radio" name="q1"> Memorize every law at once</label><br>
+          <label><input type="radio" name="q1" value="c"> Focus on small, consistent practice</label><br>
+          <label><input type="radio" name="q1"> Drive faster to learn quicker</label>
+        </div><hr>
+        <div>
+          <p><strong>2)</strong> A safe driver should scan mirrors:</p>
+          <label><input type="radio" name="q2" value="c"> Every few seconds</label><br>
+          <label><input type="radio" name="q2"> Only when changing lanes</label><br>
+          <label><input type="radio" name="q2"> At the end of the trip</label>
+        </div><hr>
+        <div>
+          <p><strong>3)</strong> If something feels unsafe you should:</p>
+          <label><input type="radio" name="q3" value="c"> Slow down and reassess</label><br>
+          <label><input type="radio" name="q3"> Speed up to pass it</label><br>
+          <label><input type="radio" name="q3"> Ignore it</label>
+        </div>
+        <div class="complete" style="display:flex;gap:10px;align-items:center;margin-top:10px">
+          <button class="btn" id="checkQuiz">Check answers</button>
+          <span id="quizMsg" class="muted"></span>
+        </div>
+      </section>
+
+      <!-- Read-aloud controls (auto-start, controls −15 / play / +15) -->
+      <div class="reader" role="region" aria-label="Read-aloud controls">
+        <button class="iconbtn" id="backBtn" title="Back 15 seconds"><i class="fa-solid fa-rotate-left"></i></button>
+        <button class="iconbtn" id="playBtn" title="Play / Pause"><i class="fa-solid fa-play"></i></button>
+        <button class="iconbtn" id="fwdBtn" title="Forward 15 seconds"><i class="fa-solid fa-rotate-right"></i></button>
+        <div class="progress"><div id="readBar" class="bar"></div></div>
+        <div class="pill" id="pageInfo">pg 1/1</div>
+      </div>
+
+      <div class="complete">
+        <button class="btn" id="done" disabled>Mark lesson as completed</button>
+        <span id="allDone" class="ok" style="display:none;">All activities completed ✓</span>
+      </div>
+
+      {% else %}
+      <!-- ===== Default single-activity (non Lesson 1) ===== -->
+      <p class="muted">This lesson uses the standard single activity format.</p>
+      <div id="textA1"><p>Read this section and use the audio player to listen along.</p></div>
+      <div class="reader" role="region" aria-label="Read-aloud controls">
+        <button class="iconbtn" id="backBtn"><i class="fa-solid fa-rotate-left"></i></button>
+        <button class="iconbtn" id="playBtn"><i class="fa-solid fa-play"></i></button>
+        <button class="iconbtn" id="fwdBtn"><i class="fa-solid fa-rotate-right"></i></button>
+        <div class="progress"><div id="readBar" class="bar"></div></div>
+        <div class="pill" id="pageInfo">pg 1/1</div>
+      </div>
+      <div class="complete"><button class="btn" id="done">Mark as completed</button></div>
+      {% endif %}
+    </div>
+  </main>
+
+  <script>
+    // ---------- Storage & page wiring ----------
+    const LS_KEY='md_progress'; const lid={{ level.id }}; const sid={{ lesson.id }};
+    function load(){return JSON.parse(localStorage.getItem(LS_KEY)||'{}')}
+    function save(d){localStorage.setItem(LS_KEY, JSON.stringify(d))}
+    function markDoneAndExit(){
+      const d=load(); d.lessons=d.lessons||{}; d.levels=d.levels||{};
+      d.lessons[`${lid}-${sid}`]=true;
+      const total={{ level.lessons|length }}; let count=0; for(let i=1;i<=total;i++){ if(d.lessons[`${lid}-${i}`]) count++; }
+      if(count>=total) d.levels[lid]=true; save(d); location.href=`/level/${lid}`;
+    }
+
+    // ---------- Multi-activity gating (Lesson 1 only) ----------
+    let a1Read=false, a2Video=false, a3Read=true /* covered by A1/A3 TTS together */, a4Video=false, a5Quiz=false;
+    function updateCTA(){
+      const btn=document.getElementById('done'); if(!btn) return;
+      const all=a1Read && a2Video && a4Video && a5Quiz;
+      btn.disabled=!all; document.getElementById('allDone').style.display = all ? 'inline' : 'none';
+    }
+    document.getElementById('done')?.addEventListener('click', markDoneAndExit);
+    document.getElementById('a2done')?.addEventListener('click',()=>{a2Video=true;document.getElementById('a2flag').style.display='inline';updateCTA();});
+    document.getElementById('a4done')?.addEventListener('click',()=>{a4Video=true;document.getElementById('a4flag').style.display='inline';updateCTA();});
+    document.getElementById('checkQuiz')?.addEventListener('click',()=>{
+      const ok = ['q1','q2','q3'].every(q=>document.querySelector(`input[name="${q}"][value="c"]`)?.checked);
+      const msg=document.getElementById('quizMsg');
+      if(ok){ a5Quiz=true; msg.textContent='Perfect! 3/3 correct.'; msg.className='ok'; } else { msg.textContent='Try again. You need all three correct.'; msg.className='muted'; }
+      updateCTA();
+    });
+
+    // ---------- Read-aloud (Web Speech API). Reads Activity 1 + 3 text blocks) ----------
+    const textChunks = [...(document.getElementById('textA1')?.querySelectorAll('p')||[]), ...(document.getElementById('textA3')?.querySelectorAll('p')||[])]
+      .map(p=>p.innerText.trim()).join(' ').match(/[^.!?]+[.!?]?/g) || [];
+    const wordsPerSec = 2.5; let idx=0, speaking=false, canceled=false;
+    const bar=document.getElementById('readBar'), playBtn=document.getElementById('playBtn');
+    function updateBar(){ const pct = textChunks.length? Math.round((idx / textChunks.length) * 100):0; if(bar) bar.style.width = pct + '%'; }
+    function speakFrom(i){
+      if(!('speechSynthesis' in window) || !textChunks.length) { a1Read=true; updateCTA(); return; }
+      speechSynthesis.cancel(); idx=Math.max(0,Math.min(textChunks.length-1,i)); updateBar(); speaking=true; playBtn.innerHTML='<i class="fa-solid fa-pause"></i>';
+      const utter=new SpeechSynthesisUtterance(textChunks[idx]); utter.lang='en-US'; utter.rate=1.0;
+      utter.onend=()=>{ if(canceled) return; idx++; updateBar(); if(idx<textChunks.length){ setTimeout(()=>speakFrom(idx),80); } else { speaking=false; playBtn.innerHTML='<i class="fa-solid fa-play"></i>'; a1Read=true; updateCTA(); } };
+      speechSynthesis.speak(utter);
+    }
+    function togglePlay(){
+      if(!('speechSynthesis' in window)) return;
+      if(!speaking){ canceled=false; speakFrom(idx); }
+      else{ if(speechSynthesis.paused){ speechSynthesis.resume(); playBtn.innerHTML='<i class="fa-solid fa-pause"></i>'; }
+            else{ speechSynthesis.pause(); playBtn.innerHTML='<i class="fa-solid fa-play"></i>'; } }
+    }
+    function jump(sec){ const approxWords=Math.round(Math.abs(sec)*wordsPerSec); const shift=Math.max(1,Math.round(approxWords/15)); const target=sec<0? idx-shift: idx+shift; canceled=true; speechSynthesis.cancel(); speakFrom(target); canceled=false; }
+    document.getElementById('playBtn')?.addEventListener('click',togglePlay);
+    document.getElementById('backBtn')?.addEventListener('click',()=>jump(-15));
+    document.getElementById('fwdBtn')?.addEventListener('click',()=>jump(15));
+    window.addEventListener('load', ()=>speakFrom(0));
+    window.addEventListener('beforeunload', ()=>speechSynthesis.cancel());
+    document.addEventListener('visibilitychange',()=>{ if(document.hidden){ speechSynthesis.cancel(); speaking=false; if(playBtn) playBtn.innerHTML='<i class="fa-solid fa-play"></i>'; }});
+  </script>
+</body>
+</html>

@@ -1,0 +1,73 @@
+*{box-sizing:border-box}
+:root{
+  --teal:#27d1c2;
+  --teal-2:#1bb6a8;
+  --gray:#e9eef3;
+  --text:#1a1f2b;
+  --muted:#6b7280;
+  --brand:#28d4c4;
+  --border:#d6dee6;
+  --bg:#f6f9fc;
+}
+body{font-family:Inter,system-ui,-apple-system,Segoe UI,Roboto,Arial,sans-serif;margin:0;color:var(--text);background:var(--bg)}
+.container{max-width:1120px;margin:0 auto;padding:20px}
+.topbar{background:#fff;border-bottom:1px solid var(--border);position:sticky;top:0;z-index:100}
+.topbar-inner{display:flex;align-items:center;justify-content:space-between}
+.brand{display:flex;gap:10px;align-items:center}
+.logo{background:var(--brand);color:#003a35;border-radius:8px;padding:6px 9px;font-weight:700}
+.nav a{margin:0 12px;color:#4b5563;text-decoration:none;font-weight:600}
+.avatar{display:inline-flex;align-items:center;justify-content:center;width:28px;height:28px;border-radius:50%;background:#111827;color:#fff;font-weight:700;font-size:14px}
+
+h1,h2,h3,h4{margin:8px 0 12px}
+p{color:#374151;line-height:1.6}
+
+.primary{display:inline-block;background:#f43f5e;color:#fff;padding:12px 20px;border-radius:999px;text-decoration:none;font-weight:700;border:none;cursor:pointer}
+.primary.slim{border-radius:10px;width:100%;text-align:center}
+.primary:disabled{opacity:.6;cursor:not-allowed}
+.ghost{display:inline-block;border:1px solid var(--border);background:#fff;color:#111827;padding:10px 16px;border-radius:10px;text-decoration:none}
+.ghost.small{padding:6px 10px;border-radius:8px}
+
+.dashboard .course-card{background:#fff;border:1px solid var(--border);border-radius:14px;padding:20px;margin-top:12px}
+.progress-track{height:6px;background:var(--gray);border-radius:999px;overflow:hidden;margin:10px 0}
+.progress-bar{height:100%;background:linear-gradient(90deg,var(--teal),var(--teal-2))}
+.progress-label{font-size:12px;color:#6b7280}
+
+.catalog .catalog-item{display:flex;gap:16px;align-items:center;background:#fff;border:1px solid var(--border);border-radius:12px;padding:16px;margin-top:14px}
+.catalog .meta{flex:1}
+.catalog .icon{font-size:28px}
+
+.course{display:grid;grid-template-columns:300px 1fr;gap:22px}
+.sidebar{background:#fff;border:1px solid var(--border);border-radius:12px;padding:16px;height:fit-content;position:sticky;top:70px}
+.progress-small .bar{height:5px;background:var(--gray);border-radius:99px;overflow:hidden;margin-bottom:10px}
+.progress-small .bar div{height:100%;background:linear-gradient(90deg,var(--teal),var(--teal-2))}
+.tiny{font-size:12px;color:#6b7280}
+.levels{list-style:none;padding:0;margin-top:14px}
+.levels li{display:flex;align-items:center;gap:10px;padding:10px;border-radius:10px;border:1px solid var(--border);margin-bottom:8px}
+.levels .dot{width:14px;height:14px;border-radius:50%;border:2px solid #9ca3af;background:#f3f4f6}
+.levels .locked .dot{background:#f3f4f6;position:relative}
+.levels .locked .dot::after{content:"🔒";position:absolute;inset:-7px -8px;scale:.6}
+.levels .done .dot{background:#10b981;border-color:#059669}
+.levels .active{border-color:#a7f3d0;background:#ecfdf5}
+.levels a{margin-left:auto}
+.levels .title{font-weight:600}
+.levels .status{font-size:12px;color:#6b7280}
+
+.content{background:#fff;border:1px solid var(--border);border-radius:12px;padding:18px}
+.lesson-list{display:grid;gap:12px}
+.lesson-item{display:flex;align-items:center;gap:12px;border:1px solid var(--border);border-radius:10px;padding:12px}
+.lesson-item .badge{font-size:12px;color:#6b7280}
+.lesson-item .play{margin-left:auto}
+
+.lesson .hero{width:100%;border-radius:12px;margin:8px 0 16px}
+.player{display:flex;align-items:center;justify-content:space-between;margin:10px 0}
+.pager{display:flex;gap:8px;align-items:center}
+.complete{margin-top:20px}
+
+.video-wrap{position:relative;background:#000;border-radius:12px;overflow:hidden;border:1px solid var(--border)}
+video{width:100%;height:auto;display:block}
+.no-dl-tip{position:absolute;right:8px;bottom:8px;background:rgba(0,0,0,.55);color:#fff;padding:4px 8px;border-radius:8px;font-size:12px}
+
+@media (max-width: 900px){
+  .course{grid-template-columns:1fr}
+  .sidebar{position:static}
+}

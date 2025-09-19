@@ -1,0 +1,125 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8"/>
+  <meta name="viewport" content="width=device-width,initial-scale=1"/>
+  <title>{% block title %}MyDrive Academy{% endblock %}</title>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700&display=swap" rel="stylesheet">
+  <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css" rel="stylesheet"/>
+  <style>
+    :root{
+      --brand:#00b898;--ink:#0d1b1e;--muted:#6b7a7f;--bg:#f4f7f8;--line:#e7ecee;--surface:#fff;
+      --radius:16px;--shadow:0 10px 30px rgba(0,0,0,.06);--logo-h:56px
+    }
+    *{box-sizing:border-box} html,body{margin:0}
+    body{font-family:Inter,system-ui,Segoe UI,Roboto,Arial,sans-serif;background:var(--bg);color:var(--ink)}
+    /* NAVBAR */
+    header{display:flex;justify-content:space-between;align-items:center;padding:10px 18px;background:#fff;border-bottom:1px solid var(--line);position:sticky;top:0;z-index:50}
+    .brand{display:flex;align-items:center;text-decoration:none}
+    .logo{height:var(--logo-h)}
+    .nav{display:flex;gap:18px;align-items:center}
+    .nav a{font-weight:700;text-decoration:none;color:var(--ink)}
+    .nav a:hover{color:var(--brand)}
+    .dropdown{position:relative}
+    .dropbtn{display:flex;align-items:center;gap:6px;cursor:pointer;font-weight:700;color:var(--ink)}
+    .dropbtn:hover{color:var(--brand)}
+    .menu{position:absolute;right:0;top:calc(100% + 8px);background:#fff;border:1px solid var(--line);border-radius:12px;box-shadow:var(--shadow);display:none;min-width:220px;padding:6px}
+    .menu a{display:block;padding:10px 12px;border-radius:10px;text-decoration:none;color:var(--ink)}
+    .menu a:hover{background:#f4f7f8}
+    .dropdown:hover .menu{display:block}
+
+    /* LAYOUT HELPERS */
+    .wrap{max-width:1200px;margin:26px auto;padding:0 16px}
+    .panel{background:#fff;border:1px solid var(--line);border-radius:var(--radius);box-shadow:var(--shadow);padding:16px}
+    .muted{color:var(--muted)}
+    .btn{appearance:none;border:1px solid var(--line);background:#e6ecef;color:#0d1b1e;font-weight:700;padding:10px 14px;border-radius:999px;cursor:pointer;text-decoration:none}
+    .btn:hover{background:var(--brand);border-color:var(--brand);color:#fff}
+
+    /* Accessibility widget (global) */
+    .a11y-toggle{position:fixed;right:22px;top:86px;z-index:60;background:#fff;border:1px solid var(--line);padding:10px;border-radius:12px;box-shadow:var(--shadow);display:flex;align-items:center;gap:8px;cursor:pointer}
+    .a11y-panel{position:fixed;right:22px;top:140px;z-index:60;background:#fff;border:1px solid var(--line);border-radius:12px;box-shadow:var(--shadow);padding:14px;display:none;min-width:260px}
+    .a11y-panel.open{display:block}
+    .a11y-row{display:flex;justify-content:space-between;align-items:center;margin:8px 0}
+    .hc body,.hc{filter:contrast(1.15)}
+  </style>
+  {% block extra_head %}{% endblock %}
+</head>
+<body class="{% if false %}hc{% endif %}">
+
+  <!-- NAVBAR (igual en todas las páginas) -->
+  <header>
+    <a class="brand" href="{{ url_for('home') }}"><img class="logo" src="{{ url_for('static', filename='assets/MenuLogo.webp') }}" alt="logo"></a>
+    <nav class="nav">
+      <a href="{{ url_for('home') }}">Home</a>
+      <a href="{{ url_for('course') }}">Course</a>
+      <div class="dropdown">
+        <div class="dropbtn">Resources <i class="fa-solid fa-caret-down"></i></div>
+        <div class="menu">
+          <a href="{{ url_for('resources_flashcards') }}">Flashcards</a>
+          <a href="{{ url_for('resources_practice_test') }}">Practice test</a>
+          <a href="{{ url_for('resources_glossary') }}">Glossary</a>
+        </div>
+      </div>
+      <a href="{{ url_for('logout') }}">Logout</a>
+    </nav>
+  </header>
+
+  {% block content %}{% endblock %}
+
+  <!-- ACCESIBILITY WIDGET GLOBAL -->
+  <button class="a11y-toggle" id="a11yBtn" title="Accessibility options">⚙ Accessibility</button>
+  <div class="a11y-panel" id="a11yPanel">
+    <div class="a11y-row"><strong>Audio Read-Along</strong><label><input type="checkbox" id="a11yTts"></label></div>
+    <div class="a11y-row"><span>Read-Along Speed</span>
+      <span><label><input type="radio" name="a11yRate" value="1" checked> Normal</label> &nbsp;
+            <label><input type="radio" name="a11yRate" value="1.2"> Fast</label></span>
+    </div>
+    <div class="a11y-row"><span>Higher Contrast</span><label><input type="checkbox" id="a11yHC"></label></div>
+  </div>
+
+  <script>
+    // ---- Global Accessibility State ----
+    const AKEY = 'md_a11y';
+    function getA11y(){ try{return JSON.parse(localStorage.getItem(AKEY)||'{}')}catch(e){return {}} }
+    function setA11y(prefs){ localStorage.setItem(AKEY, JSON.stringify(prefs)); document.dispatchEvent(new CustomEvent('a11yChange',{detail:prefs})); }
+    window.getA11y = getA11y; // disponible para las páginas
+
+    const aBtn = document.getElementById('a11yBtn');
+    const aPanel = document.getElementById('a11yPanel');
+    const aTts = document.getElementById('a11yTts');
+    const aHC  = document.getElementById('a11yHC');
+    const aRates = [...document.querySelectorAll('input[name="a11yRate"]')];
+
+    // Open/close
+    aBtn.addEventListener('click', ()=> aPanel.classList.toggle('open'));
+    document.addEventListener('click', (e)=>{
+      if(!aPanel.contains(e.target) && e.target!==aBtn) aPanel.classList.remove('open');
+    });
+
+    // Init from storage
+    (function initA11y(){
+      const p = getA11y();
+      if(p.tts) aTts.checked = true;
+      if(p.high) aHC.checked = true, document.documentElement.classList.add('hc');
+      if(p.rate){ (aRates.find(r=>r.value==String(p.rate))||aRates[0]).checked = true; }
+    })();
+
+    // Persist + apply
+    function saveA11y(){
+      const prefs = {
+        tts: aTts.checked,
+        rate: parseFloat((aRates.find(r=>r.checked)||aRates[0]).value),
+        high: aHC.checked
+      };
+      document.documentElement.classList.toggle('hc', prefs.high);
+      if(!prefs.tts && 'speechSynthesis' in window){ try{ speechSynthesis.cancel(); }catch(e){} }
+      setA11y(prefs);
+    }
+    aTts.addEventListener('change', saveA11y);
+    aHC.addEventListener('change', saveA11y);
+    aRates.forEach(r=>r.addEventListener('change', saveA11y));
+  </script>
+
+  {% block extra_scripts %}{% endblock %}
+</body>
+</html>

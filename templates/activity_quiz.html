@@ -1,0 +1,142 @@
+{% extends "base.html" %}
+{% block title %}Quiz — Lesson Activity{% endblock %}
+
+{% block extra_head %}
+<style>
+  .stepper{display:flex;align-items:center;gap:10px;margin:6px 0 12px}
+  .step{width:32px;height:32px;border-radius:999px;border:1px solid #d7dde0;background:#edf1f3;font-weight:700;display:grid;place-items:center;cursor:pointer}
+  .step.done{background:#e4faf5;border-color:#97e4d5;color:#079d84}
+  .step.current{background:var(--brand);border-color:var(--brand);color:#fff}
+  .step.locked{background:#eef2f4;color:#9aa7ac;cursor:not-allowed}
+  .q{border:1px solid var(--line);border-radius:12px;padding:12px;margin:10px 0}
+  .q.correct{border-color:#21c58b;background:#ecfdf6}
+  .q.wrong{border-color:#f15b5b;background:#fff4f4}
+  .answers label{display:block;padding:8px;border-radius:10px;cursor:pointer}
+  .answers input{margin-right:8px}
+  .answers label:hover{background:#f6f9fa}
+</style>
+{% endblock %}
+
+{% block content %}
+<main class="wrap">
+  <div class="panel">
+    <a class="btn" style="color:#1e77d7;background:#eaf3ff;border-color:#d6e8ff" href="/level/{{ level_id }}"><span>←</span> Exit Chapter</a>
+
+    <div class="stepper" id="stepper"></div>
+    <div class="muted" id="stat">Completed 0 of 0</div>
+
+    <h1 style="margin:12px 0 14px">Quick Quiz</h1>
+
+    <div id="quiz">
+      <div class="q" data-ans="b">
+        <strong>1) What is the safest following distance in good conditions?</strong>
+        <div class="answers">
+          <label><input type="radio" name="q1" value="a"> One car length</label>
+          <label><input type="radio" name="q1" value="b"> Three seconds</label>
+          <label><input type="radio" name="q1" value="c"> Half a second</label>
+        </div>
+      </div>
+
+      <div class="q" data-ans="c">
+        <strong>2) When a yellow light appears you should…</strong>
+        <div class="answers">
+          <label><input type="radio" name="q2" value="a"> Speed up to beat it</label>
+          <label><input type="radio" name="q2" value="b"> Ignore and maintain speed</label>
+          <label><input type="radio" name="q2" value="c"> Prepare to stop safely</label>
+        </div>
+      </div>
+
+      <div class="q" data-ans="a">
+        <strong>3) The most important task while driving is…</strong>
+        <div class="answers">
+          <label><input type="radio" name="q3" value="a"> Paying attention to the road</label>
+          <label><input type="radio" name="q3" value="b"> Checking your phone quickly</label>
+          <label><input type="radio" name="q3" value="c"> Eating a snack</label>
+        </div>
+      </div>
+    </div>
+
+    <div style="display:flex;gap:10px;margin-top:10px">
+      <button class="btn" id="submitBtn">Submit</button>
+      <button class="btn" id="retryBtn" style="display:none">Retry quiz</button>
+      <button class="btn" id="markBtn" style="display:none">Mark as completed</button>
+    </div>
+
+    <div style="display:flex;gap:10px;justify-content:flex-end;margin-top:12px">
+      <button class="btn" id="prevBtn"><i class="fa-solid fa-arrow-left"></i>&nbsp; Prev</button>
+      <button class="btn" id="nextBtn" disabled>Next &nbsp;<i class="fa-solid fa-arrow-right"></i></button>
+    </div>
+  </div>
+</main>
+{% endblock %}
+
+{% block extra_scripts %}
+<script>
+  const lid={{ level_id }}, sid={{ lesson_id }}, aid={{ activity_id }}, LEVELS={{ LEVELS|tojson }};
+  const cnt = LEVELS.find(L=>L.id===lid).lessons.find(x=>x.id===sid).activity_count;
+
+  async function fetchProgress(){ const r=await fetch('/api/progress'); return r.json(); }
+  function go(a){ location.href=`/level/${lid}/lesson/${sid}/activity/${a}`; }
+
+  async function setDone(){
+    await fetch('/api/progress/complete',{
+      method:'POST',
+      headers:{'Content-Type':'application/json'},
+      body:JSON.stringify({level_id:lid,lesson_id:sid,activity_id:aid})
+    });
+    await renderStepper();
+    document.getElementById('nextBtn').disabled = aid>=cnt;
+  }
+
+  async function renderStepper(){
+    const p = await fetchProgress(); const acts = p.acts || {};
+    const stepper=document.getElementById('stepper'), stat=document.getElementById('stat');
+    const doneCount = Array.from({length:cnt}, (_,i)=>i+1).filter(i=>acts[`${lid}-${sid}-${i}`]).length;
+
+    stepper.innerHTML='';
+    for(let i=1;i<=cnt;i++){
+      const b=document.createElement('button'); b.className='step'; b.textContent=i;
+      if(i===aid) b.classList.add('current');
+      else if(acts[`${lid}-${sid}-${i}`]) b.classList.add('done');
+      else b.classList.add('locked');
+      if(i===aid || acts[`${lid}-${sid}-${i}`]) b.addEventListener('click',()=>go(i));
+      stepper.appendChild(b);
+    }
+    stat.textContent=`Completed ${doneCount} of ${cnt}`;
+    document.getElementById('prevBtn').disabled = (aid<=1);
+    document.getElementById('nextBtn').disabled = !acts[`${lid}-${sid}-${aid}`] || aid>=cnt;
+  }
+
+  // Quiz logic
+  function evaluate(){
+    const qs = [...document.querySelectorAll('.q')];
+    let allCorrect = true;
+    qs.forEach(q=>{
+      const ans = q.dataset.ans;
+      const chosen = (q.querySelector('input[type=radio]:checked')||{}).value;
+      q.classList.remove('correct','wrong');
+      if(chosen===ans){ q.classList.add('correct'); }
+      else { q.classList.add('wrong'); allCorrect=false; }
+    });
+    document.getElementById('retryBtn').style.display='inline-block';
+    if(allCorrect){
+      // Mostrar botón de marcar o marcar automáticamente
+      document.getElementById('markBtn').style.display='inline-block';
+    }
+  }
+  function resetQuiz(){
+    document.querySelectorAll('input[type=radio]').forEach(i=> i.checked=false);
+    document.querySelectorAll('.q').forEach(q=> q.classList.remove('correct','wrong'));
+    document.getElementById('markBtn').style.display='none';
+  }
+
+  document.getElementById('submitBtn').addEventListener('click', evaluate);
+  document.getElementById('retryBtn').addEventListener('click', resetQuiz);
+  document.getElementById('markBtn').addEventListener('click', setDone);
+
+  document.getElementById('prevBtn').addEventListener('click',()=>{ if(aid>1) go(aid-1); });
+  document.getElementById('nextBtn').addEventListener('click',()=>{ if(aid<cnt) go(aid+1); });
+
+  renderStepper();
+</script>
+{% endblock %}

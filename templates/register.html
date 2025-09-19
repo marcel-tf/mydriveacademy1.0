@@ -1,0 +1,37 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8"/>
+  <meta name="viewport" content="width=device-width,initial-scale=1"/>
+  <title>Register</title>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700&display=swap" rel="stylesheet">
+  <style>
+    :root{--brand:#00b898;--line:#e7ecee;--radius:14px}
+    *{box-sizing:border-box} html,body{margin:0} body{font-family:Inter,system-ui;background:#f4f7f8}
+    .wrap{max-width:420px;margin:10vh auto;background:#fff;border:1px solid var(--line);border-radius:var(--radius);padding:24px}
+    h1{margin:0 0 14px}
+    label{display:block;margin:10px 0 6px;font-weight:600}
+    input{width:100%;padding:12px;border:1px solid var(--line);border-radius:10px}
+    .row{display:flex;gap:10px;align-items:center;justify-content:flex-start;margin-top:14px}
+    button,a{appearance:none;border:1px solid var(--line);background:#e6ecef;padding:10px 14px;border-radius:999px;text-decoration:none;color:#0d1b1e;font-weight:700}
+    button:hover,a:hover{background:var(--brand);border-color:var(--brand);color:#fff}
+    .err{color:#d33;margin:8px 0 0}
+  </style>
+</head>
+<body>
+  <main class="wrap">
+    <h1>Create account</h1>
+    {% if error %}<div class="err">{{ error }}</div>{% endif %}
+    <form method="post">
+      <label>Email</label>
+      <input type="email" name="email" required>
+      <label>Password</label>
+      <input type="password" name="password" required>
+      <div class="row">
+        <button type="submit">Register</button>
+        <a href="{{ url_for('login') }}">Back to login</a>
+      </div>
+    </form>
+  </main>
+</body>
+</html>

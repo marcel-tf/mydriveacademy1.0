@@ -1,0 +1,88 @@
+{% extends "base.html" %}
+{% block title %}Video — Lesson Activity{% endblock %}
+
+{% block extra_head %}
+<style>
+  .stepper{display:flex;align-items:center;gap:10px;margin:6px 0 12px}
+  .step{width:32px;height:32px;border-radius:999px;border:1px solid #d7dde0;background:#edf1f3;font-weight:700;display:grid;place-items:center;cursor:pointer}
+  .step.done{background:#e4faf5;border-color:#97e4d5;color:#079d84}
+  .step.current{background:var(--brand);border-color:var(--brand);color:#fff}
+  .step.locked{background:#eef2f4;color:#9aa7ac;cursor:not-allowed}
+  .video-wrap{position:relative;padding-top:56.25%;border-radius:12px;overflow:hidden;background:#000;margin:12px 0}
+  .video-wrap iframe{position:absolute;top:0;left:0;width:100%;height:100%}
+</style>
+{% endblock %}
+
+{% block content %}
+<main class="wrap">
+  <div class="panel">
+    <a class="btn" style="color:#1e77d7;background:#eaf3ff;border-color:#d6e8ff" href="/level/{{ level_id }}"><span>←</span> Exit Chapter</a>
+
+    <div class="stepper" id="stepper"></div>
+    <div class="muted" id="stat">Completed 0 of 0</div>
+
+    <h1 style="margin:12px 0 14px">Video</h1>
+
+    <!-- YouTube -->
+    <div class="video-wrap">
+      <iframe src="https://www.youtube.com/embed/yJWzn4ynpBY"
+              title="YouTube video" frameborder="0"
+              allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share"
+              allowfullscreen></iframe>
+    </div>
+
+    <div class="muted" style="margin:8px 0 2px">After watching, click “Mark as completed”.</div>
+    <button class="btn" id="markBtn">Mark as completed</button>
+
+    <div style="display:flex;gap:10px;justify-content:flex-end;margin-top:12px">
+      <button class="btn" id="prevBtn"><i class="fa-solid fa-arrow-left"></i>&nbsp; Prev</button>
+      <button class="btn" id="nextBtn" disabled>Next &nbsp;<i class="fa-solid fa-arrow-right"></i></button>
+    </div>
+  </div>
+</main>
+{% endblock %}
+
+{% block extra_scripts %}
+<script>
+  const lid={{ level_id }}, sid={{ lesson_id }}, aid={{ activity_id }}, LEVELS={{ LEVELS|tojson }};
+  const cnt = LEVELS.find(L=>L.id===lid).lessons.find(x=>x.id===sid).activity_count;
+
+  async function fetchProgress(){ const r=await fetch('/api/progress'); return r.json(); }
+  function go(a){ location.href=`/level/${lid}/lesson/${sid}/activity/${a}`; }
+
+  async function setDone(){
+    await fetch('/api/progress/complete',{
+      method:'POST',
+      headers:{'Content-Type':'application/json'},
+      body:JSON.stringify({level_id:lid,lesson_id:sid,activity_id:aid})
+    });
+    await renderStepper();
+    document.getElementById('nextBtn').disabled = aid>=cnt;
+  }
+
+  async function renderStepper(){
+    const p = await fetchProgress(); const acts = p.acts || {};
+    const stepper=document.getElementById('stepper'), stat=document.getElementById('stat');
+    const doneCount = Array.from({length:cnt}, (_,i)=>i+1).filter(i=>acts[`${lid}-${sid}-${i}`]).length;
+
+    stepper.innerHTML='';
+    for(let i=1;i<=cnt;i++){
+      const b=document.createElement('button'); b.className='step'; b.textContent=i;
+      if(i===aid) b.classList.add('current');
+      else if(acts[`${lid}-${sid}-${i}`]) b.classList.add('done');
+      else b.classList.add('locked');
+      if(i===aid || acts[`${lid}-${sid}-${i}`]) b.addEventListener('click',()=>go(i));
+      stepper.appendChild(b);
+    }
+    stat.textContent=`Completed ${doneCount} of ${cnt}`;
+    document.getElementById('prevBtn').disabled = (aid<=1);
+    document.getElementById('nextBtn').disabled = !acts[`${lid}-${sid}-${aid}`] || aid>=cnt;
+  }
+
+  document.getElementById('markBtn').addEventListener('click', setDone);
+  document.getElementById('prevBtn').addEventListener('click',()=>{ if(aid>1) go(aid-1); });
+  document.getElementById('nextBtn').addEventListener('click',()=>{ if(aid<cnt) go(aid+1); });
+
+  renderStepper();
+</script>
+{% endblock %}

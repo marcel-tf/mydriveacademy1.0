@@ -1,0 +1,85 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8"/>
+  <meta name="viewport" content="width=device-width,initial-scale=1"/>
+  <title>{{ lesson.title }} – MyDrive Academy</title>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700&display=swap" rel="stylesheet">
+  <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css" rel="stylesheet"/>
+  <style>
+    :root{--brand:#00b898;--ink:#0d1b1e;--muted:#6b7a7f;--bg:#f4f7f8;--surface:#fff;--radius:14px;--shadow:0 6px 22px rgba(0,0,0,.06);--btn:#e1e8ea;--btn-text:#0d1b1e;--logo-h:44px}
+    *{box-sizing:border-box} html,body{margin:0}
+    body{font-family:Inter,system-ui,Segoe UI,Roboto,Arial,sans-serif;color:var(--ink);background:var(--bg)}
+    .topbar{display:flex;align-items:center;justify-content:space-between;padding:14px 18px;background:var(--surface);border-bottom:1px solid #e7ecee;position:sticky;top:0;z-index:10}
+    .brand{display:inline-flex;align-items:center;text-decoration:none}
+    .logo{height:var(--logo-h)}
+    .nav{display:flex;align-items:center;gap:18px}
+    .nav a, .nav button{background:var(--btn);color:var(--btn-text);border:1px solid #d7dde0;border-radius:999px;padding:8px 14px;font-weight:600;text-decoration:none;cursor:pointer}
+    .nav a:hover, .nav button:hover{background:var(--brand);border-color:var(--brand);color:#fff}
+    .dd{position:relative}
+    .dd-menu{position:absolute;right:0;top:calc(100% + 8px);background:#fff;border:1px solid #e7ecee;border-radius:12px;box-shadow:var(--shadow);display:none;min-width:190px;overflow:hidden}
+    .dd:hover .dd-menu{display:block}
+    .dd-menu a{display:block;padding:10px 12px;border-bottom:1px solid #eef2f3;background:#fff}
+    .dd-menu a:hover{background:var(--brand);color:#fff;border-color:var(--brand)}
+    .dd-menu a:last-child{border-bottom:none}
+
+    .wrap{max-width:1000px;margin:24px auto;padding:0 16px}
+    .panel{background:var(--surface);border:1px solid #e7ecee;border-radius:var(--radius);box-shadow:var(--shadow);padding:18px}
+    h1{margin:8px 0 12px}
+    .video{position:relative;width:100%;aspect-ratio:16/9;border-radius:12px;overflow:hidden;background:#000}
+    .video iframe{position:absolute;inset:0;width:100%;height:100%}
+    .actions{display:flex;gap:10px;margin-top:16px}
+    .btn{border:1px solid #d7dde0;background:var(--btn);color:var(--btn-text);border-radius:10px;padding:10px 14px;cursor:pointer;font-weight:600}
+    .btn:hover{background:var(--brand);border-color:var(--brand);color:#fff}
+    .muted{color:var(--muted)}
+  </style>
+</head>
+<body>
+  <header class="topbar">
+    <a class="brand" href="{{ url_for('index') }}"><img class="logo" src="{{ url_for('static', filename='assets/MenuLogo.webp') }}" alt="MyDrive Academy"></a>
+    <nav class="nav">
+      <a href="{{ url_for('index') }}">Home</a>
+      <div class="dd">
+        <button>Resources <i class="fa-solid fa-caret-down"></i></button>
+        <div class="dd-menu">
+          <a href="{{ url_for('flashcards') }}">Flashcards</a>
+          <a href="{{ url_for('practice_test') }}">Practice test</a>
+          <a href="{{ url_for('glossary') }}">Glossary</a>
+        </div>
+      </div>
+    </nav>
+  </header>
+
+  <main class="wrap">
+    <div class="panel">
+      <div class="muted">Level {{ level.id }}</div>
+      <h1>{{ lesson.title }}</h1>
+
+      <div class="video">
+        <iframe src="https://www.youtube.com/embed/yJWzn4ynpBY"
+                title="Safety Video" frameborder="0"
+                allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share"
+                allowfullscreen></iframe>
+      </div>
+      <p class="muted">Watch the entire video and then mark this lesson as completed.</p>
+
+      <div class="actions">
+        <button class="btn" id="done">Mark as completed</button>
+        <button class="btn" onclick="history.back()">Back</button>
+      </div>
+    </div>
+  </main>
+
+  <script>
+    const LS_KEY='md_progress'; const lid={{ level.id }}; const sid={{ lesson.id }};
+    function load(){return JSON.parse(localStorage.getItem(LS_KEY)||'{}')}
+    function save(d){localStorage.setItem(LS_KEY, JSON.stringify(d))}
+    document.getElementById('done').addEventListener('click',()=>{
+      const d=load(); d.lessons=d.lessons||{}; d.levels=d.levels||{};
+      d.lessons[`${lid}-${sid}`]=true;
+      const total={{ level.lessons|length }}; let count=0; for(let i=1;i<=total;i++){ if(d.lessons[`${lid}-${i}`]) count++; }
+      if(count>=total) d.levels[lid]=true; save(d); location.href=`/level/${lid}`;
+    });
+  </script>
+</body>
+</html>

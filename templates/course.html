@@ -1,0 +1,152 @@
+{% extends "base.html" %}
+{% block title %}Course — Levels & Lessons{% endblock %}
+
+{% block content %}
+<main class="wrap">
+  <!-- Barra de progreso superior -->
+  <div class="panel" style="margin-bottom:18px">
+    <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px">
+      <strong id="pct">0% completed</strong>
+      <span class="muted" id="eta">about ~1.4 hours remaining</span>
+    </div>
+    <div style="height:10px;background:#e8eef0;border-radius:999px;overflow:hidden">
+      <div id="pbar" style="height:100%;width:0;background:var(--brand)"></div>
+    </div>
+  </div>
+
+  <div style="display:grid;grid-template-columns:340px 1fr;gap:18px">
+    <!-- Columna izquierda: Levels -->
+    <aside class="panel">
+      <h3 style="margin-top:0">Levels</h3>
+      <div id="levels"></div>
+    </aside>
+
+    <!-- Columna derecha: Lessons del nivel activo -->
+    <section class="panel">
+      <h2 id="levelTitle" style="margin-top:0"></h2>
+      <div id="lessons"></div>
+    </section>
+  </div>
+</main>
+{% endblock %}
+
+{% block extra_scripts %}
+<script>
+  // Datos del servidor
+  const LEVELS = {{ LEVELS|tojson }};
+  const OPEN_L  = {{ open_level|default(1) }};
+  let currentLevel = OPEN_L;
+
+  async function getProgress(){
+    const r = await fetch('/api/progress');
+    return r.json();
+  }
+
+  // Helpers de estado
+  function lessonActivityCount(lid, sid){
+    const L = LEVELS.find(x=>x.id===lid);
+    return L.lessons.find(s=>s.id===sid).activity_count;
+  }
+  function isLessonComplete(acts,lid,sid){
+    const c = lessonActivityCount(lid,sid);
+    for(let a=1;a<=c;a++){
+      if(!acts[`${lid}-${sid}-${a}`]) return false;
+    }
+    return true;
+  }
+  function isLevelComplete(acts,lid){
+    const L = LEVELS.find(x=>x.id===lid);
+    return L.lessons.every(s=>isLessonComplete(acts,lid,s.id));
+  }
+  function firstIncompleteActivity(acts,lid,sid){
+    const c = lessonActivityCount(lid,sid);
+    for(let a=1;a<=c;a++){
+      if(!acts[`${lid}-${sid}-${a}`]) return a;
+    }
+    return c;
+  }
+
+  // Render top bar
+  async function renderTop(){
+    const p = await getProgress();
+    const pct = p.percent || 0;
+    document.getElementById('pbar').style.width = pct + '%';
+    document.getElementById('pct').textContent = pct + '% completed';
+  }
+
+  // Render levels (izquierda) con bloqueo progresivo
+  async function renderLevels(){
+    const {acts} = await getProgress();
+    const host = document.getElementById('levels');
+    host.innerHTML = '';
+
+    LEVELS.forEach((L, idx)=>{
+      // Desbloqueo progresivo: el primero siempre libre; los demás sólo si el anterior está completo
+      const unlocked = idx===0 ? true : isLevelComplete(acts||{}, LEVELS[idx-1].id);
+      const done = isLevelComplete(acts||{}, L.id);
+
+      const row = document.createElement('div');
+      row.style.cssText='border:1px solid var(--line);border-radius:12px;padding:12px;margin-bottom:12px;display:flex;justify-content:space-between;align-items:center';
+      row.innerHTML = `
+        <div>
+          <span style="width:14px;height:14px;border-radius:999px;border:2px solid #cfd8dc;background:${done?'#00b898':'#eef2f4'};display:inline-block;margin-right:10px"></span>
+          <strong>${L.title}</strong>
+        </div>
+        <div>
+          ${unlocked ? `<button class="btn">Open</button>` : `<span class="muted"><i class="fa-solid fa-lock"></i></span>`}
+        </div>
+      `;
+      if(unlocked){
+        row.querySelector('.btn').addEventListener('click', ()=>{
+          currentLevel = L.id;
+          renderLessons();
+        });
+      }
+      host.appendChild(row);
+    });
+  }
+
+  // Render lessons del nivel activo (derecha) con bloqueo por lección previa
+  async function renderLessons(){
+    const {acts} = await getProgress();
+    const L = LEVELS.find(x=>x.id===currentLevel);
+    document.getElementById('levelTitle').textContent = L.title;
+
+    const host = document.getElementById('lessons');
+    host.innerHTML = '';
+
+    L.lessons.forEach((S, idx)=>{
+      let prevComplete = true;
+      if(idx>0) prevComplete = isLessonComplete(acts||{}, L.id, L.lessons[idx-1].id);
+      const doneThis = isLessonComplete(acts||{}, L.id, S.id);
+      const status = doneThis ? 'Completed' : (prevComplete ? 'In progress' : 'Locked');
+
+      const row = document.createElement('div');
+      row.style.cssText='display:flex;justify-content:space-between;align-items:center;border:1px solid var(--line);padding:12px;border-radius:12px;margin:10px 0';
+      row.innerHTML = `
+        <div>
+          <div><strong>${S.title}</strong></div>
+          <div class="muted">${status}</div>
+        </div>
+        <div>
+          ${prevComplete ? `<button class="btn">Open</button>` : `<span class="muted"><i class="fa-solid fa-lock"></i></span>`}
+        </div>
+      `;
+      if(prevComplete){
+        row.querySelector('.btn').addEventListener('click', ()=>{
+          const first = firstIncompleteActivity(acts||{}, L.id, S.id);
+          // OJO: comillas backtick normales, sin escapes raros
+          location.href = `/level/${L.id}/lesson/${S.id}/activity/${first}`;
+        });
+      }
+      host.appendChild(row);
+    });
+  }
+
+  (async function init(){
+    await renderTop();
+    await renderLevels();
+    await renderLessons();
+  })();
+</script>
+{% endblock %}

@@ -1,0 +1,30 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8"/><meta name="viewport" content="width=device-width,initial-scale=1"/>
+  <title>Flashcards – MyDrive Academy</title>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700&display=swap" rel="stylesheet">
+  <style>
+    :root{--brand:#00b898;--btn:#e1e8ea;--btn-text:#0d1b1e;--logo-h:44px}
+    body{margin:0;font-family:Inter,system-ui,sans-serif;background:#f4f7f8;color:#0d1b1e}
+    .topbar{display:flex;justify-content:space-between;align-items:center;background:#fff;border-bottom:1px solid #e7ecee;padding:14px 18px}
+    .brand{display:inline-flex;align-items:center;text-decoration:none}
+    .logo{height:var(--logo-h)}
+    .nav a{background:var(--btn);color:var(--btn-text);border:1px solid #d7dde0;border-radius:999px;padding:8px 14px;font-weight:600;text-decoration:none;margin-left:10px}
+    .nav a:hover{background:var(--brand);border-color:var(--brand);color:#fff}
+    .wrap{max-width:900px;margin:28px auto;padding:0 16px}
+  </style>
+</head>
+<body>
+  <header class="topbar">
+    <a class="brand" href="{{ url_for('index') }}"><img class="logo" src="{{ url_for('static', filename='assets/MenuLogo.webp') }}" alt=""></a>
+    <nav class="nav">
+      <a href="{{ url_for('index') }}">Home</a>
+    </nav>
+  </header>
+  <main class="wrap">
+    <h1>Flashcards</h1>
+    <p>Coming soon.</p>
+  </main>
+</body>
+</html>

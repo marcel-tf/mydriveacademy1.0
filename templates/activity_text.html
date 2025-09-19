@@ -1,0 +1,153 @@
+{% extends "base.html" %}
+{% block title %}{{ page_title or 'Activity – Text' }}{% endblock %}
+
+{% block extra_head %}
+<style>
+  .hero{width:100%;border-radius:12px;margin:10px 0}
+  .reader{display:flex;align-items:center;gap:12px;background:#f7fafb;border:1px solid var(--line);border-radius:12px;padding:10px;margin-top:12px}
+  .iconbtn{width:42px;height:42px;border-radius:999px;border:1px solid var(--line);background:#e6ecef;display:grid;place-items:center;cursor:pointer}
+  .iconbtn:hover{background:var(--brand);border-color:var(--brand);color:#fff}
+  .progress{flex:1;height:6px;border-radius:999px;background:#e8eef0;overflow:hidden}
+  .bar{height:100%;background:var(--brand);width:0%}
+  .stepper{display:flex;align-items:center;gap:10px;margin:6px 0 12px}
+  .step{width:32px;height:32px;border-radius:999px;border:1px solid #d7dde0;background:#edf1f3;font-weight:700;display:grid;place-items:center;cursor:pointer}
+  .step.done{background:#e4faf5;border-color:#97e4d5;color:#079d84}
+  .step.current{background:var(--brand);border-color:var(--brand);color:#fff}
+  .step.locked{background:#eef2f4;color:#9aa7ac;cursor:not-allowed}
+</style>
+{% endblock %}
+
+{% block content %}
+<main class="wrap">
+  <div class="panel">
+    <a class="btn" style="color:#1e77d7;background:#eaf3ff;border-color:#d6e8ff" href="/level/{{ level_id }}"><span>←</span> Exit Chapter</a>
+
+    <div class="stepper" id="stepper"></div>
+    <div class="muted" id="stat">Completed 0 of 0</div>
+
+    <h1 style="margin:12px 0 14px">Reading</h1>
+    <img class="hero" src="{{ url_for('static', filename=banner or 'assets/banner1.jpg') }}" alt="Banner">
+
+    <div id="text">
+      {% if content_slug %}
+        {% if activity_id == 1 %}
+          {% include 'content/' ~ content_slug ~ '_a1.html' %}
+        {% elif activity_id == 3 %}
+          {% include 'content/' ~ content_slug ~ '_a3.html' %}
+        {% endif %}
+      {% else %}
+        {% for p in (text_blocks or []) %}
+          <p>{{ p }}</p>
+        {% endfor %}
+      {% endif %}
+    </div>
+
+    <div class="reader">
+      <button class="iconbtn" id="back" title="Back 15s"><i class="fa-solid fa-rotate-left"></i></button>
+      <button class="iconbtn" id="play" title="Play / Pause"><i class="fa-solid fa-play"></i></button>
+      <button class="iconbtn" id="fwd" title="Forward 15s"><i class="fa-solid fa-rotate-right"></i></button>
+      <div class="progress"><div id="bar" class="bar"></div></div>
+    </div>
+    <div class="muted" id="manualWrap" style="display:none;margin-top:8px">
+      <button class="btn" id="markBtn">Mark as completed</button>
+      <span> (TTS is off — mark manually)</span>
+    </div>
+
+    <div style="display:flex;gap:10px;justify-content:flex-end;margin-top:12px">
+      <button class="btn" id="prevBtn"><i class="fa-solid fa-arrow-left"></i>&nbsp; Prev</button>
+      <button class="btn" id="nextBtn" disabled>Next &nbsp;<i class="fa-solid fa-arrow-right"></i></button>
+    </div>
+  </div>
+</main>
+{% endblock %}
+
+{% block extra_scripts %}
+<script>
+  const lid={{ level_id }}, sid={{ lesson_id }}, aid={{ activity_id }}, LEVELS={{ LEVELS|tojson }};
+  const cnt = LEVELS.find(L=>L.id===lid).lessons.find(x=>x.id===sid).activity_count;
+
+  async function fetchProgress(){ const r=await fetch('/api/progress'); return r.json(); }
+  function go(a){ location.href=`/level/${lid}/lesson/${sid}/activity/${a}`; }
+  async function setDone(){
+    await fetch('/api/progress/complete',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({level_id:lid,lesson_id:sid,activity_id:aid})});
+    await renderStepper(); document.getElementById('nextBtn').disabled = aid>=cnt ? true : false;
+  }
+  async function renderStepper(){
+    const p = await fetchProgress(); const acts = p.acts || {};
+    const stepper=document.getElementById('stepper'), stat=document.getElementById('stat');
+    const doneCount = Array.from({length:cnt}, (_,i)=>i+1).filter(i=>acts[`${lid}-${sid}-${i}`]).length;
+
+    stepper.innerHTML='';
+    for(let i=1;i<=cnt;i++){
+      const b=document.createElement('button'); b.className='step'; b.textContent=i;
+      if(i===aid) b.classList.add('current');
+      else if(acts[`${lid}-${sid}-${i}`]) b.classList.add('done');
+      else b.classList.add('locked');
+      if(i===aid || acts[`${lid}-${sid}-${i}`]) b.addEventListener('click',()=>go(i));
+      stepper.appendChild(b);
+    }
+    stat.textContent=`Completed ${doneCount} of ${cnt}`;
+    document.getElementById('prevBtn').disabled = (aid<=1);
+    document.getElementById('nextBtn').disabled = !acts[`${lid}-${sid}-${aid}`] || aid>=cnt;
+  }
+
+  // ---- TTS (usa preferencias del widget global) ----
+  const textEl=document.getElementById('text');
+  const chunks=(textEl.innerText.trim().match(/[^.!?]+[.!?]?/g)||[]);
+  const bar=document.getElementById('bar'), play=document.getElementById('play'), back=document.getElementById('back'), fwd=document.getElementById('fwd');
+  let idx=0, timer=null, paused=false, startMs=0, durMs=0, pauseStarted=0;
+
+  const manualWrap=document.getElementById('manualWrap'); const markBtn=document.getElementById('markBtn');
+
+  function updateManual(){
+    const prefs = window.getA11y();
+    const ttsOn = prefs.tts && ('speechSynthesis' in window);
+    manualWrap.style.display = ttsOn ? 'none' : 'block';
+    if(!ttsOn && 'speechSynthesis' in window){ try{ speechSynthesis.cancel(); }catch(e){} }
+  }
+  updateManual();
+  document.addEventListener('a11yChange', updateManual);
+  markBtn?.addEventListener('click',()=>setDone());
+
+  function words(str){ return (str.match(/\b\w+\b/g)||[]).length; }
+  function wps(){ const r=parseFloat((window.getA11y().rate)||1); return 2.5*r; }
+  function smoothStart(seconds){
+    clearInterval(timer); startMs=Date.now(); durMs=seconds*1000; paused=false;
+    timer=setInterval(()=>{
+      const elapsed = (paused? pauseStarted - startMs : Date.now()-startMs);
+      const frac = Math.max(0, Math.min(1, durMs? elapsed/durMs:1));
+      const overall = (idx + frac) / (chunks.length||1);
+      bar.style.width = (overall*100).toFixed(1)+'%';
+    }, 50);
+  }
+  function speakFrom(i){
+    const prefs = window.getA11y();
+    if(!('speechSynthesis' in window) || !prefs.tts || !chunks.length) return;
+    speechSynthesis.cancel();
+    idx=Math.max(0,Math.min(chunks.length-1,i));
+    const u=new SpeechSynthesisUtterance(chunks[idx]); u.lang='en-US'; u.rate=parseFloat(prefs.rate||1);
+    const est = words(chunks[idx])/wps(); smoothStart(est);
+    u.onend=()=>{ clearInterval(timer); bar.style.width = ((idx+1)/chunks.length*100).toFixed(1)+'%';
+      idx++; if(idx<chunks.length) setTimeout(()=>speakFrom(idx),60); else { play.innerHTML='<i class="fa-solid fa-play"></i>'; setDone(); } };
+    play.innerHTML='<i class="fa-solid fa-pause"></i>'; speechSynthesis.speak(u);
+  }
+  play.addEventListener('click',()=>{
+    const prefs = window.getA11y(); const ttsOn = prefs.tts && ('speechSynthesis' in window);
+    if(!ttsOn){ alert('Enable Audio Read-Along in Accessibility to auto-read, or click “Mark as completed”.'); return; }
+    if(speechSynthesis.paused){ speechSynthesis.resume(); play.innerHTML='<i class="fa-solid fa-pause"></i>'; startMs += Date.now()-pauseStarted; paused=false; return;}
+    if(speechSynthesis.speaking){ speechSynthesis.pause(); play.innerHTML='<i class="fa-solid fa-play"></i>'; pauseStarted=Date.now(); paused=true; return;}
+    speakFrom(idx);
+  });
+  back.addEventListener('click',()=>{ idx=Math.max(0,idx-1); speakFrom(idx); });
+  fwd.addEventListener('click',()=>{ idx=Math.min(chunks.length-1,idx+1); speakFrom(idx); });
+  window.addEventListener('beforeunload',()=>{ try{speechSynthesis.cancel()}catch(e){} });
+
+  window.addEventListener('DOMContentLoaded', ()=>{
+    if(window.getA11y().tts && ('speechSynthesis' in window)) speakFrom(0);
+    renderStepper();
+  });
+
+  document.getElementById('prevBtn').addEventListener('click',()=>{ if(aid>1) go(aid-1); });
+  document.getElementById('nextBtn').addEventListener('click',()=>{ if(aid<cnt) go(aid+1); });
+</script>
+{% endblock %}
